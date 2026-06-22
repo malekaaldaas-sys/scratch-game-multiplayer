@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة المعلم – مغامرة الزرافة والدب</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800;900&display=swap');
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg: #0a1018;
+  --card: #141e2e;
+  --border: rgba(255,255,255,.08);
+  --green: #3ec94a;
+  --orange: #F5A623;
+  --purple: #7B5EA7;
+  --red: #e74c3c;
+  --blue: #3498db;
+}
+body {
+  font-family:'Tajawal',sans-serif;
+  background:var(--bg);
+  color:white;
+  min-height:100vh;
+}
+
+/* ── LOGIN OVERLAY ── */
+#login-screen {
+  position:fixed; inset:0; background:var(--bg);
+  display:flex; align-items:center; justify-content:center;
+  z-index:100;
+}
+.login-card {
+  background:var(--card);
+  border-radius:20px; padding:40px 32px;
+  width:100%; max-width:360px;
+  border:1px solid var(--border);
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+  text-align:center;
+}
+.login-icon { font-size:3rem; margin-bottom:12px; }
+.login-title { font-size:1.3rem; font-weight:900; margin-bottom:4px; }
+.login-sub { font-size:.85rem; color:rgba(255,255,255,.4); margin-bottom:28px; }
+.pw-input {
+  width:100%; background:rgba(255,255,255,.07);
+  border:2px solid var(--border);
+  border-radius:12px; padding:14px 16px;
+  font-family:'Tajawal',sans-serif;
+  font-size:1rem; font-weight:700; color:white;
+  outline:none; transition:border-color .2s;
+  text-align:center; letter-spacing:3px;
+  margin-bottom:16px;
+}
+.pw-input:focus { border-color:rgba(255,255,255,.3); }
+.login-btn {
+  width:100%; background:var(--green);
+  border:none; cursor:pointer; padding:14px;
+  border-radius:12px;
+  font-family:'Tajawal',sans-serif;
+  font-size:1rem; font-weight:900; color:white;
+  transition:opacity .15s;
+}
+.login-btn:hover { opacity:.9; }
+.login-error { color:#ff6b6b; font-size:.85rem; margin-top:10px; display:none; }
+
+/* ── MAIN LAYOUT ── */
+#main { display:none; }
+.topbar {
+  background:#080e18;
+  padding:12px 24px;
+  display:flex; align-items:center; justify-content:space-between;
+  border-bottom:2px solid var(--border);
+}
+.topbar-title { font-size:1.1rem; font-weight:900; }
+.topbar-title span { color:var(--orange); }
+.session-badge {
+  font-size:.75rem; font-weight:700; padding:4px 12px;
+  border-radius:20px; border:1px solid var(--border);
+}
+.badge-idle { color:rgba(255,255,255,.3); border-color:rgba(255,255,255,.1); }
+.badge-active { color:#a8ff78; border-color:#a8ff7840; background:#a8ff780d; }
+
+.layout {
+  display:grid;
+  grid-template-columns:300px 1fr;
+  gap:0;
+  height:calc(100vh - 56px);
+}
+
+/* ── LEFT SIDEBAR: STUDENTS ── */
+.sidebar {
+  background:var(--card);
+  border-left:1px solid var(--border);
+  display:flex; flex-direction:column;
+  overflow:hidden;
+}
+.sidebar-header {
+  padding:16px 20px 12px;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.sidebar-title { font-size:.85rem; font-weight:900; color:rgba(255,255,255,.5); text-transform:uppercase; letter-spacing:.5px; }
+.student-count {
+  background:rgba(255,255,255,.08);
+  border-radius:20px; padding:3px 10px;
+  font-size:.75rem; font-weight:700;
+}
+
+.student-list { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px; }
+.student-list::-webkit-scrollbar { width:3px; }
+.student-list::-webkit-scrollbar-thumb { background:rgba(255,255,255,.15); border-radius:3px; }
+
+.student-card {
+  background:rgba(255,255,255,.04);
+  border:2px solid transparent;
+  border-radius:14px; padding:12px 14px;
+  cursor:pointer; transition:all .2s;
+  display:flex; align-items:center; gap:10px;
+  position:relative;
+}
+.student-card:hover { background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.1); }
+.student-card.sel-giraffe { border-color:var(--orange); background:rgba(245,166,35,.08); }
+.student-card.sel-bear   { border-color:var(--purple); background:rgba(123,94,167,.08); }
+
+.student-emoji { font-size:1.6rem; }
+.student-info { flex:1; min-width:0; }
+.student-name { font-size:.9rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.student-status { font-size:.7rem; color:rgba(255,255,255,.35); margin-top:2px; }
+.student-color-bar { width:4px; height:36px; border-radius:2px; flex-shrink:0; }
+
+.role-badge {
+  position:absolute; top:6px; left:8px;
+  font-size:.65rem; font-weight:700;
+  padding:2px 7px; border-radius:8px;
+}
+.role-g { background:rgba(245,166,35,.25); color:var(--orange); }
+.role-b { background:rgba(123,94,167,.25); color:#b39ddb; }
+
+.select-hint {
+  padding:12px 20px;
+  font-size:.75rem; color:rgba(255,255,255,.3);
+  text-align:center; border-top:1px solid var(--border);
+  line-height:1.5;
+}
+
+/* ── RIGHT PANEL ── */
+.main-panel {
+  display:flex; flex-direction:column;
+  overflow:hidden;
+  padding:20px;
+  gap:16px;
+}
+
+/* Control row */
+.controls {
+  display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+}
+.ctrl-btn {
+  border:none; cursor:pointer; padding:12px 22px;
+  border-radius:14px;
+  font-family:'Tajawal',sans-serif;
+  font-size:.95rem; font-weight:800; color:white;
+  transition:opacity .15s, transform .12s;
+  display:flex; align-items:center; gap:8px;
+}
+.ctrl-btn:hover { opacity:.9; }
+.ctrl-btn:active { transform:scale(.96); }
+.ctrl-btn:disabled { opacity:.3; cursor:not-allowed; transform:none; }
+.btn-start  { background:var(--green); box-shadow:0 4px 16px rgba(62,201,74,.25); }
+.btn-run    { background:#FF9800; box-shadow:0 4px 16px rgba(255,152,0,.25); }
+.btn-reset  { background:rgba(255,255,255,.08); color:rgba(255,255,255,.6); }
+
+.selection-display {
+  display:flex; gap:10px; align-items:center; flex:1;
+  background:rgba(255,255,255,.04); border-radius:12px;
+  padding:10px 16px;
+  font-size:.85rem; color:rgba(255,255,255,.4);
+  min-width:0;
+}
+.sel-player {
+  display:flex; align-items:center; gap:6px;
+  font-weight:700; color:white; font-size:.9rem;
+}
+.sel-sep { color:rgba(255,255,255,.2); }
+
+/* Live program view */
+.live-grid {
+  flex:1;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px;
+  overflow:hidden;
+}
+.live-panel {
+  background:var(--card);
+  border-radius:16px;
+  border:1px solid var(--border);
+  display:flex; flex-direction:column;
+  overflow:hidden;
+}
+.live-panel-header {
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:10px;
+  flex-shrink:0;
+}
+.live-panel-emoji { font-size:1.6rem; }
+.live-panel-name { font-size:.95rem; font-weight:900; }
+.live-panel-player { font-size:.75rem; color:rgba(255,255,255,.35); margin-top:1px; }
+.live-panel-g .live-panel-name { color:var(--orange); }
+.live-panel-b .live-panel-name { color:#b39ddb; }
+
+.live-prog {
+  flex:1; overflow-y:auto; padding:12px;
+  display:flex; flex-direction:column; gap:6px;
+}
+.live-prog::-webkit-scrollbar { width:3px; }
+.live-prog::-webkit-scrollbar-thumb { background:rgba(255,255,255,.15); border-radius:3px; }
+
+.live-empty {
+  flex:1; display:flex; align-items:center; justify-content:center;
+  color:rgba(255,255,255,.2); font-size:.85rem;
+  text-align:center;
+}
+
+/* Mini blocks */
+.mini-block {
+  border-radius:9px; padding:8px 10px;
+  font-size:.78rem; font-weight:700;
+  display:flex; align-items:center; gap:6px;
+  flex-shrink:0;
+}
+.mb-event { background:#FFAB19; color:#3d2600; }
+.mb-say   { background:#9966FF; color:white; }
+.mb-wait  { background:#5CB1D6; color:white; }
+.mb-move  { background:#FF6680; color:white; }
+
+/* Game phase indicator */
+.phase-bar {
+  background:var(--card); border-radius:12px;
+  padding:10px 16px;
+  display:flex; align-items:center; gap:12px;
+  border:1px solid var(--border);
+  flex-shrink:0;
+}
+.phase-label { font-size:.75rem; font-weight:700; color:rgba(255,255,255,.3); }
+.phase-val { font-size:.9rem; font-weight:800; }
+.phase-idle    { color:rgba(255,255,255,.3); }
+.phase-prog    { color:#FFD54F; }
+.phase-running { color:var(--green); }
+
+.admin-msg {
+  background:rgba(231,76,60,.15); border:1px solid rgba(231,76,60,.3);
+  border-radius:10px; padding:10px 14px;
+  font-size:.85rem; color:#ff8a80;
+  display:none;
+}
+
+@media (max-width:900px) {
+  .layout { grid-template-columns:240px 1fr; }
+}
+@media (max-width:700px) {
+  .layout { grid-template-columns:1fr; grid-template-rows:auto 1fr; }
+  .sidebar { max-height:220px; }
+  .live-grid { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-icon">🔐</div>
+    <div class="login-title">لوحة المعلم</div>
+    <div class="login-sub">أدخل كلمة المرور للمتابعة</div>
+    <input class="pw-input" id="pw-input" type="password" placeholder="••••••••" />
+    <button class="login-btn" onclick="adminLogin()">دخول</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- MAIN DASHBOARD -->
+<div id="main">
+  <div class="topbar">
+    <div class="topbar-title">🌿 لوحة المعلم – <span>مغامرة الزرافة والدب</span></div>
+    <div class="session-badge badge-idle" id="session-badge">لا توجد جلسة نشطة</div>
+  </div>
+
+  <div class="layout">
+
+    <!-- SIDEBAR: STUDENTS -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title">الطلاب المتصلون</div>
+        <div class="student-count" id="student-count">0</div>
+      </div>
+      <div class="student-list" id="student-list"></div>
+      <div class="select-hint" id="select-hint">
+        انقر على طالب لاختياره كـ🦒 أو 🐻<br>
+        <span style="opacity:.5">أول نقرة = الزرافة · ثاني نقرة = الدب · ثالثة = إلغاء</span>
+      </div>
+    </div>
+
+    <!-- MAIN PANEL -->
+    <div class="main-panel">
+
+      <div class="admin-msg" id="admin-msg"></div>
+
+      <!-- Phase -->
+      <div class="phase-bar">
+        <div class="phase-label">حالة الجلسة:</div>
+        <div class="phase-val phase-idle" id="phase-val">في الانتظار</div>
+        <div style="flex:1"></div>
+        <div id="playing-names" style="font-size:.8rem;color:rgba(255,255,255,.3)"></div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <button class="ctrl-btn btn-start" id="btn-start" onclick="startGame()" disabled>
+          🎮 ابدأ الجولة
+        </button>
+        <button class="ctrl-btn btn-run" id="btn-run" onclick="runGame()" disabled>
+          🚩 شغّل البرامج
+        </button>
+        <button class="ctrl-btn btn-reset" id="btn-reset" onclick="resetGame()" disabled>
+          🔄 إعادة تعيين
+        </button>
+
+        <div class="selection-display" id="sel-display">
+          <span style="color:rgba(255,255,255,.3)">اختر طالبَين أولاً…</span>
+        </div>
+      </div>
+
+      <!-- Live program preview -->
+      <div class="live-grid">
+        <div class="live-panel live-panel-g">
+          <div class="live-panel-header">
+            <span class="live-panel-emoji">🦒</span>
+            <div>
+              <div class="live-panel-name">الزرافة</div>
+              <div class="live-panel-player" id="g-player-name">—</div>
+            </div>
+          </div>
+          <div class="live-prog" id="g-live">
+            <div class="live-empty">لم تبدأ الجلسة بعد</div>
+          </div>
+        </div>
+
+        <div class="live-panel live-panel-b">
+          <div class="live-panel-header">
+            <span class="live-panel-emoji">🐻</span>
+            <div>
+              <div class="live-panel-name">الدب</div>
+              <div class="live-panel-player" id="b-player-name">—</div>
+            </div>
+          </div>
+          <div class="live-prog" id="b-live">
+            <div class="live-empty">لم تبدأ الجلسة بعد</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+let selectedGiraffe = null; // student id
+let selectedBear = null;    // student id
+let allStudents = [];
+let gameActive = false;
+
+// ── LOGIN ──
+document.getElementById('pw-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') adminLogin();
+});
+
+function adminLogin() {
+  const pw = document.getElementById('pw-input').value;
+  socket.emit('admin_login', { password: pw });
+}
+
+socket.on('admin_login_ok', () => {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('main').style.display = 'block';
+});
+
+socket.on('admin_login_fail', (msg) => {
+  const el = document.getElementById('login-error');
+  el.textContent = msg;
+  el.style.display = 'block';
+});
+
+// ── ADMIN STATE SYNC ──
+socket.on('admin_state', ({ students, session }) => {
+  allStudents = students;
+  renderStudents(students);
+  updateSessionUI(session);
+});
+
+function renderStudents(list) {
+  const el = document.getElementById('student-list');
+  document.getElementById('student-count').textContent = list.length;
+  el.innerHTML = '';
+
+  if (list.length === 0) {
+    el.innerHTML = '<div style="text-align:center;color:rgba(255,255,255,.2);font-size:.85rem;padding:24px">لا يوجد طلاب متصلون بعد</div>';
+    return;
+  }
+
+  list.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'student-card';
+    card.dataset.id = s.id;
+
+    if (s.id === selectedGiraffe) card.classList.add('sel-giraffe');
+    if (s.id === selectedBear)    card.classList.add('sel-bear');
+
+    const statusText = s.status === 'playing' ? '🎮 يلعب' : s.status === 'watching' ? '👁️ يشاهد' : '⏳ في الانتظار';
+
+    let roleBadge = '';
+    if (s.id === selectedGiraffe) roleBadge = '<span class="role-badge role-g">🦒 الزرافة</span>';
+    if (s.id === selectedBear)    roleBadge = '<span class="role-badge role-b">🐻 الدب</span>';
+
+    card.innerHTML = `
+      ${roleBadge}
+      <div class="student-emoji">${s.emoji}</div>
+      <div class="student-info">
+        <div class="student-name">${s.name}</div>
+        <div class="student-status">${statusText}</div>
+      </div>
+      <div class="student-color-bar" style="background:${s.color}"></div>
+    `;
+
+    if (!gameActive) {
+      card.addEventListener('click', () => toggleSelect(s.id));
+    }
+    el.appendChild(card);
+  });
+
+  updateSelectionDisplay();
+}
+
+function toggleSelect(id) {
+  if (selectedGiraffe === id) {
+    selectedGiraffe = null;
+  } else if (selectedBear === id) {
+    selectedBear = null;
+  } else if (!selectedGiraffe) {
+    selectedGiraffe = id;
+  } else if (!selectedBear) {
+    selectedBear = id;
+  } else {
+    // Both selected, replace giraffe
+    selectedGiraffe = id;
+  }
+  updateSelectionDisplay();
+  renderStudents(allStudents);
+}
+
+function updateSelectionDisplay() {
+  const gStudent = allStudents.find(s => s.id === selectedGiraffe);
+  const bStudent = allStudents.find(s => s.id === selectedBear);
+  const selEl = document.getElementById('sel-display');
+  const btnStart = document.getElementById('btn-start');
+
+  if (gStudent && bStudent) {
+    selEl.innerHTML = `
+      <span class="sel-player">${gStudent.emoji} ${gStudent.name} <span style="color:var(--orange)">🦒</span></span>
+      <span class="sel-sep">و</span>
+      <span class="sel-player">${bStudent.emoji} ${bStudent.name} <span style="color:#b39ddb">🐻</span></span>
+    `;
+    btnStart.disabled = false;
+  } else if (gStudent) {
+    selEl.innerHTML = `<span class="sel-player">${gStudent.emoji} ${gStudent.name} <span style="color:var(--orange)">🦒</span></span><span style="color:rgba(255,255,255,.3)"> — اختر طالباً للدب</span>`;
+    btnStart.disabled = true;
+  } else {
+    selEl.innerHTML = '<span style="color:rgba(255,255,255,.3)">اختر طالبَين أولاً…</span>';
+    btnStart.disabled = true;
+  }
+}
+
+function updateSessionUI(session) {
+  gameActive = session.active;
+  const badge   = document.getElementById('session-badge');
+  const phaseEl = document.getElementById('phase-val');
+  const btnRun  = document.getElementById('btn-run');
+  const btnReset= document.getElementById('btn-reset');
+  const btnStart= document.getElementById('btn-start');
+
+  if (!session.active) {
+    badge.className = 'session-badge badge-idle';
+    badge.textContent = 'لا توجد جلسة نشطة';
+    phaseEl.className = 'phase-val phase-idle';
+    phaseEl.textContent = 'في الانتظار';
+    document.getElementById('playing-names').textContent = '';
+    btnRun.disabled = true;
+    btnReset.disabled = true;
+    document.getElementById('g-player-name').textContent = '—';
+    document.getElementById('b-player-name').textContent = '—';
+    renderLiveProg('giraffe', null);
+    renderLiveProg('bear', null);
+    return;
+  }
+
+  badge.className = 'session-badge badge-active';
+  badge.textContent = 'جلسة نشطة';
+  btnReset.disabled = false;
+  btnStart.disabled = true;
+
+  const gStudent = allStudents.find(s => s.id === session.players.giraffe);
+  const bStudent = allStudents.find(s => s.id === session.players.bear);
+  document.getElementById('g-player-name').textContent = gStudent ? gStudent.name : '—';
+  document.getElementById('b-player-name').textContent = bStudent ? bStudent.name : '—';
+  if (gStudent && bStudent) {
+    document.getElementById('playing-names').textContent = `${gStudent.name} 🦒 vs ${bStudent.name} 🐻`;
+  }
+
+  if (session.phase === 'programming') {
+    phaseEl.className = 'phase-val phase-prog';
+    phaseEl.textContent = '🧩 مرحلة البرمجة';
+    btnRun.disabled = false;
+  } else if (session.phase === 'running') {
+    phaseEl.className = 'phase-val phase-running';
+    phaseEl.textContent = '🚀 البرامج تعمل';
+    btnRun.disabled = true;
+  }
+
+  renderLiveProg('giraffe', session.programState.giraffe);
+  renderLiveProg('bear', session.programState.bear);
+}
+
+function renderLiveProg(animal, progState) {
+  const el = document.getElementById(`${animal[0]}-live`);
+  if (!progState || progState.prog.length === 0) {
+    el.innerHTML = '<div class="live-empty">لا توجد بطاقات في البرنامج بعد</div>';
+    return;
+  }
+  el.innerHTML = '';
+  progState.prog.forEach(block => {
+    const d = document.createElement('div');
+    d.className = `mini-block mb-${block.type}`;
+    d.innerHTML = `<span>${block.icon}</span> ${block.label}`;
+    el.appendChild(d);
+  });
+}
+
+// ── PROGRAM LIVE UPDATES ──
+socket.on('program_state_sync', ({ animal, progState }) => {
+  renderLiveProg(animal, progState);
+});
+
+// ── ACTIONS ──
+function showMsg(msg, timeout=3000) {
+  const el = document.getElementById('admin-msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, timeout);
+}
+
+function startGame() {
+  if (!selectedGiraffe || !selectedBear) return;
+  socket.emit('admin_start_game', { giraffeId: selectedGiraffe, bearId: selectedBear });
+  selectedGiraffe = null;
+  selectedBear = null;
+}
+
+function runGame() {
+  socket.emit('admin_run_game');
+}
+
+function resetGame() {
+  if (!confirm('هل تريد إعادة تعيين اللعبة وإرجاع الجميع إلى غرفة الانتظار؟')) return;
+  socket.emit('admin_reset_game');
+}
+
+socket.on('admin_error', (msg) => showMsg('⚠️ ' + msg));
+socket.on('game_started', () => { /* handled via admin_state */ });
+
+socket.on('player_disconnected', ({ role, name }) => {
+  const r = role === 'giraffe' ? 'الزرافة 🦒' : 'الدب 🐻';
+  showMsg(`⚠️ ${name} (${r}) انقطع اتصاله`, 6000);
+});
+</script>
+</body>
+</html>

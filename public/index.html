@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>مغامرة الزرافة والدب</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800;900&display=swap');
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root {
+  --bg: #0f1923;
+  --card: #1a2535;
+  --green: #3ec94a;
+  --touch-min: 48px;
+}
+body {
+  font-family:'Tajawal',sans-serif;
+  background:var(--bg);
+  color:white;
+  min-height:100dvh;
+  display:flex; align-items:center; justify-content:center;
+  padding:20px;
+}
+
+/* ── JOIN CARD ── */
+.card {
+  background:var(--card);
+  border-radius:24px;
+  padding:32px 28px;
+  width:100%; max-width:400px;
+  box-shadow:0 20px 60px rgba(0,0,0,.4);
+  border:1px solid rgba(255,255,255,.06);
+}
+
+.logo { text-align:center; font-size:3.5rem; margin-bottom:8px; }
+.title {
+  text-align:center;
+  font-size:1.3rem; font-weight:900;
+  color:#fff; margin-bottom:4px;
+}
+.subtitle { text-align:center; font-size:.85rem; color:rgba(255,255,255,.4); margin-bottom:28px; }
+
+.field-label {
+  font-size:.8rem; font-weight:700; color:rgba(255,255,255,.5);
+  margin-bottom:8px; display:block;
+}
+.name-input {
+  width:100%;
+  background:rgba(255,255,255,.07);
+  border:2px solid rgba(255,255,255,.1);
+  border-radius:14px;
+  padding:14px 16px;
+  font-family:'Tajawal',sans-serif;
+  font-size:1.1rem; font-weight:700; color:white;
+  outline:none;
+  transition:border-color .2s;
+  text-align:right;
+  margin-bottom:22px;
+}
+.name-input::placeholder { color:rgba(255,255,255,.25); }
+.name-input:focus { border-color:rgba(255,255,255,.35); }
+
+/* Color picker */
+.color-grid {
+  display:grid; grid-template-columns:repeat(6,1fr); gap:10px;
+  margin-bottom:22px;
+}
+.color-dot {
+  aspect-ratio:1; border-radius:50%;
+  cursor:pointer;
+  border:3px solid transparent;
+  transition:transform .15s, border-color .15s;
+  position:relative;
+}
+.color-dot:active { transform:scale(.9); }
+.color-dot.selected { border-color:white; transform:scale(1.12); }
+.color-dot.selected::after {
+  content:'✓'; position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  font-size:.75rem; font-weight:900; color:white;
+  text-shadow:0 1px 3px rgba(0,0,0,.5);
+}
+
+/* Emoji picker */
+.emoji-grid {
+  display:grid; grid-template-columns:repeat(6,1fr); gap:8px;
+  margin-bottom:28px;
+}
+.emoji-btn {
+  aspect-ratio:1; border-radius:12px;
+  cursor:pointer; font-size:1.4rem;
+  background:rgba(255,255,255,.06);
+  border:2px solid transparent;
+  display:flex; align-items:center; justify-content:center;
+  transition:transform .15s, border-color .15s, background .15s;
+}
+.emoji-btn:active { transform:scale(.9); }
+.emoji-btn.selected {
+  border-color:white;
+  background:rgba(255,255,255,.14);
+  transform:scale(1.1);
+}
+
+.join-btn {
+  width:100%;
+  background:var(--green);
+  border:none; cursor:pointer;
+  padding:16px;
+  border-radius:16px;
+  font-family:'Tajawal',sans-serif;
+  font-size:1.15rem; font-weight:900; color:white;
+  box-shadow:0 6px 24px rgba(62,201,74,.35);
+  transition:transform .15s, opacity .15s;
+  min-height:var(--touch-min);
+}
+.join-btn:active { transform:scale(.97); }
+.join-btn:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+
+.error-msg {
+  text-align:center; color:#ff6b6b;
+  font-size:.85rem; font-weight:700;
+  margin-top:12px; display:none;
+}
+
+/* ── LOBBY SCREEN ── */
+#screen-lobby { display:none; }
+.lobby-card {
+  background:var(--card);
+  border-radius:24px;
+  padding:32px 28px;
+  width:100%; max-width:440px;
+  box-shadow:0 20px 60px rgba(0,0,0,.4);
+  border:1px solid rgba(255,255,255,.06);
+  text-align:center;
+}
+.my-avatar { font-size:4rem; margin-bottom:8px; }
+.my-name { font-size:1.4rem; font-weight:900; margin-bottom:4px; }
+.my-color-bar {
+  height:4px; border-radius:2px;
+  margin:8px auto 20px;
+  width:60px;
+}
+.waiting-anim {
+  display:flex; justify-content:center; gap:8px;
+  margin-bottom:20px;
+}
+.dot {
+  width:10px; height:10px; border-radius:50%;
+  background:rgba(255,255,255,.3);
+  animation:pulse 1.4s ease infinite;
+}
+.dot:nth-child(2) { animation-delay:.2s; }
+.dot:nth-child(3) { animation-delay:.4s; }
+@keyframes pulse { 0%,80%,100%{transform:scale(1);opacity:.3} 40%{transform:scale(1.3);opacity:1} }
+
+.waiting-text { font-size:.95rem; color:rgba(255,255,255,.5); margin-bottom:24px; }
+
+.classmates-title {
+  font-size:.75rem; font-weight:700; color:rgba(255,255,255,.3);
+  text-transform:uppercase; letter-spacing:.5px;
+  margin-bottom:12px;
+}
+.classmates-list {
+  display:flex; flex-wrap:wrap; gap:8px;
+  justify-content:center;
+  min-height:40px;
+}
+.classmate-chip {
+  display:flex; align-items:center; gap:6px;
+  background:rgba(255,255,255,.07);
+  border-radius:20px; padding:6px 12px;
+  font-size:.85rem; font-weight:700;
+}
+.classmate-dot {
+  width:10px; height:10px; border-radius:50%;
+}
+
+/* ── WATCHER BANNER ── */
+#watcher-banner {
+  display:none;
+  background:#1a2535;
+  border:2px solid rgba(255,200,60,.3);
+  border-radius:16px;
+  padding:16px 20px;
+  text-align:center;
+  margin-bottom:16px;
+  font-size:.95rem; font-weight:700;
+  color:rgba(255,220,100,.9);
+}
+</style>
+</head>
+<body>
+
+<!-- JOIN SCREEN -->
+<div id="screen-join">
+  <div class="card">
+    <div class="logo">🌿</div>
+    <div class="title">مغامرة الزرافة والدب</div>
+    <div class="subtitle">أدخل اسمك واختر لونك للانضمام</div>
+
+    <label class="field-label">اسمك</label>
+    <input class="name-input" id="name-input" type="text" placeholder="مثلاً: أحمد أو سارة" maxlength="20" />
+
+    <label class="field-label">اختر لونك</label>
+    <div class="color-grid" id="color-grid"></div>
+
+    <label class="field-label">اختر رمزك</label>
+    <div class="emoji-grid" id="emoji-grid"></div>
+
+    <button class="join-btn" id="join-btn" onclick="joinGame()">انضم للصف 🎉</button>
+    <div class="error-msg" id="error-msg"></div>
+  </div>
+</div>
+
+<!-- LOBBY SCREEN -->
+<div id="screen-lobby">
+  <div class="lobby-card">
+    <div id="watcher-banner"></div>
+    <div class="my-avatar" id="my-avatar">🦁</div>
+    <div class="my-name" id="my-name"></div>
+    <div class="my-color-bar" id="my-color-bar"></div>
+
+    <div class="waiting-anim">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div class="waiting-text" id="waiting-text">بانتظار المعلم ليبدأ الجولة…</div>
+
+    <div class="classmates-title">الطلاب في الصف</div>
+    <div class="classmates-list" id="classmates-list"></div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const COLORS = ['#F5A623','#E74C3C','#9B59B6','#3498DB','#2ECC71','#E91E63',
+                 '#FF6680','#00BCD4','#FF9800','#4CAF50','#673AB7','#795548'];
+const EMOJIS = ['🦁','🐯','🦊','🐺','🐸','🐧','🦋','🐬','🦄','🐲','🐼','🐨'];
+
+let selectedColor = COLORS[0];
+let selectedEmoji = EMOJIS[0];
+let myStudent = null;
+const socket = io();
+
+// ── BUILD PICKERS ──
+const colorGrid = document.getElementById('color-grid');
+COLORS.forEach((c, i) => {
+  const d = document.createElement('div');
+  d.className = 'color-dot' + (i===0?' selected':'');
+  d.style.background = c;
+  d.onclick = () => {
+    document.querySelectorAll('.color-dot').forEach(x => x.classList.remove('selected'));
+    d.classList.add('selected');
+    selectedColor = c;
+  };
+  colorGrid.appendChild(d);
+});
+
+const emojiGrid = document.getElementById('emoji-grid');
+EMOJIS.forEach((e, i) => {
+  const b = document.createElement('div');
+  b.className = 'emoji-btn' + (i===0?' selected':'');
+  b.textContent = e;
+  b.onclick = () => {
+    document.querySelectorAll('.emoji-btn').forEach(x => x.classList.remove('selected'));
+    b.classList.add('selected');
+    selectedEmoji = e;
+  };
+  emojiGrid.appendChild(b);
+});
+
+// ── JOIN ──
+function joinGame() {
+  const name = document.getElementById('name-input').value.trim();
+  const errEl = document.getElementById('error-msg');
+  if (!name) {
+    errEl.textContent = 'من فضلك أدخل اسمك أولاً';
+    errEl.style.display = 'block';
+    return;
+  }
+  errEl.style.display = 'none';
+  document.getElementById('join-btn').disabled = true;
+  socket.emit('student_join', { name, color: selectedColor, emoji: selectedEmoji });
+}
+
+document.getElementById('name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') joinGame();
+});
+
+// ── SOCKET EVENTS ──
+socket.on('join_ok', ({ student }) => {
+  myStudent = student;
+  document.getElementById('screen-join').style.display = 'none';
+  document.getElementById('screen-lobby').style.display = 'block';
+  document.getElementById('my-avatar').textContent = student.emoji;
+  document.getElementById('my-name').textContent = student.name;
+  document.getElementById('my-color-bar').style.background = student.color;
+});
+
+socket.on('lobby_update', (list) => {
+  const el = document.getElementById('classmates-list');
+  el.innerHTML = '';
+  list.forEach(s => {
+    if (myStudent && s.id === myStudent.id) return; // skip self
+    const chip = document.createElement('div');
+    chip.className = 'classmate-chip';
+    chip.innerHTML = `<div class="classmate-dot" style="background:${s.color}"></div>${s.emoji} ${s.name}`;
+    el.appendChild(chip);
+  });
+});
+
+socket.on('you_are_player', ({ animal, partner }) => {
+  // Redirect to the game with role info
+  const animalName = animal === 'giraffe' ? 'الزرافة 🦒' : 'الدب 🐻';
+  sessionStorage.setItem('gameRole', JSON.stringify({
+    animal, partner,
+    name: myStudent.name,
+    color: myStudent.color,
+    emoji: myStudent.emoji
+  }));
+  window.location.href = '/game.html';
+});
+
+socket.on('you_are_watcher', ({ giraffePlayer, bearPlayer }) => {
+  const banner = document.getElementById('watcher-banner');
+  banner.innerHTML = `👁️ أنت تشاهد الآن<br><small style="opacity:.7">${giraffePlayer} 🦒 و ${bearPlayer} 🐻</small>`;
+  banner.style.display = 'block';
+  document.getElementById('waiting-text').textContent = 'اللعبة جارية… شاهد زملاءك!';
+
+  sessionStorage.setItem('gameRole', JSON.stringify({
+    animal: 'watcher',
+    name: myStudent?.name,
+    giraffePlayer, bearPlayer
+  }));
+  window.location.href = '/game.html';
+});
+
+socket.on('game_reset', () => {
+  const banner = document.getElementById('watcher-banner');
+  banner.style.display = 'none';
+  document.getElementById('waiting-text').textContent = 'بانتظار المعلم ليبدأ الجولة…';
+});
+</script>
+</body>
+</html>
